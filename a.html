@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>プレゼンテーション暗記ツール（改行調整版）</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+        .instruction {
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 0.9em;
+            margin-bottom: 20px;
+        }
+        .controls {
+            text-align: center;
+            margin-bottom: 25px;
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .btn-global {
+            background-color: #2c3e50;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9em;
+            transition: background-color 0.2s;
+        }
+        .btn-global:hover {
+            background-color: #34495e;
+        }
+        .btn-mode {
+            background-color: #e67e22;
+        }
+        .btn-mode:hover {
+            background-color: #d35400;
+        }
+        .sentence-card {
+            background: #fff;
+            padding: 15px 20px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .line-num {
+            font-weight: bold;
+            color: #3498db;
+            min-width: 60px; /* 枝番 (8-2など) に対応するため少し幅を広げました */
+        }
+        .text-container {
+            flex-grow: 1;
+            margin-right: 15px;
+            font-size: 1.1em;
+            letter-spacing: 0.5px;
+        }
+        .word-first {
+            color: #2c3e50;
+            font-weight: bold;
+            margin-right: 4px;
+        }
+        .word-rest {
+            transition: all 0.3s;
+        }
+        /* 隠すスタイル */
+        .hidden {
+            color: transparent;
+            background-color: #b2bec3;
+            border-radius: 4px;
+            user-select: none;
+            cursor: pointer;
+        }
+        .hidden::selection {
+            background: transparent;
+        }
+        .btn-toggle {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+            min-width: 70px;
+        }
+        .btn-toggle.showing {
+            background-color: #e74c3c;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Food Samples Presentation</h1>
+    <p class="instruction">【使い方】「1単語ヒント」を押すと、最初の1単語だけが見えるようになります。グレーの部分をクリックしても表示が切り替わります。</p>
+
+    <div class="controls">
+        <button class="btn-global" onclick="toggleAll('hide')">すべて隠す</button>
+        <button class="btn-global btn-mode" onclick="toggleAll('hint')">💡 1単語ヒント</button>
+        <button class="btn-global" onclick="toggleAll('show')">すべて表示</button>
+    </div>
+
+    <div id="container"></div>
+
+    <script>
+        // 8行目と16行目をピリオドで2つに分割しました
+        const data = [
+            { source: "1", text: "Good morning. My name is Yusuke. Today, I'm going to talk to you about food samples." },
+            { source: "2", text: "First, I will talk about their history." },
+            { source: "3", text: "Next, I will tell you how they are made and how you can try making them." },
+            { source: "4", text: "Finally, I will talk about why they are popular as souvenirs." },
+            { source: "5", text: "First, I would like to talk about the history of food samples." },
+            { source: "6", text: "Food samples started in Japan about 100 years ago during the Taisho era." },
+            { source: "7", text: "Restaurants began using them to show customers what the food looks like without needing a menu." },
+            { source: "8-1", text: "A man named Takizo Iwasaki is famous for creating the first successful wax omelet in 1932." },
+            { source: "8-2", text: "He started his business in Gujo Hachiman, Gifu prefecture, which is still known as the hometown of food samples today." },
+            { source: "9", text: "Originally, they were made of wax. However, wax melted easily in the sun and changed shape." },
+            { source: "10", text: "So, now, they are made of plastic." },
+            { source: "11", text: "Now I will talk about how they are made. Food samples are made by professional craftspeople." },
+            { source: "12", text: "They use liquid plastic and make the food look very real. For example, they can make ramen, sushi, and tempura." },
+            { source: "13", text: "Interestingly, you can try making them yourself. Many places in Japan, like Kappabashi in Tokyo, offer workshops." },
+            { source: "14", text: "You can experience making wax lettuce or tempura, and it feels like magic!" },
+            { source: "15", text: "Finally, I'd like to talk about their popularity today. Food samples are no longer just for restaurants." },
+            { source: "16-1", text: "They are now very popular as unique Japanese souvenirs." },
+            { source: "16-2", text: "You can find many small food samples, such as keyholders, magnets, and even phone cases." },
+            { source: "17", text: "People from all over the world love them because they are very detailed and look cute." },
+            { source: "18", text: "They are now seen as a type of Japanese art." },
+            { source: "19", text: "Today, I told you about the history, the making process, and the popularity of food samples." },
+            { source: "20", text: "Thank you for listening to my presentation. Does anyone have any questions?" }
+        ];
+
+        const container = document.getElementById('container');
+
+        data.forEach(item => {
+            // 最初の1単語と残りの文に分解する
+            const words = item.text.split(' ');
+            const firstWord = words[0];
+            const restOfText = words.slice(1).join(' ');
+
+            const card = document.createElement('div');
+            card.className = 'sentence-card';
+
+            const lineNum = document.createElement('div');
+            lineNum.className = 'line-num';
+            lineNum.textContent = `[${item.source}]`;
+
+            const textContainer = document.createElement('div');
+            textContainer.className = 'text-container';
+
+            // 最初の1単語用の要素
+            const spanFirst = document.createElement('span');
+            spanFirst.className = 'word-first hidden';
+            spanFirst.textContent = firstWord;
+
+            // 残りの文章用の要素
+            const spanRest = document.createElement('span');
+            spanRest.className = 'word-rest hidden';
+            spanRest.textContent = ' ' + restOfText;
+
+            textContainer.appendChild(spanFirst);
+            textContainer.appendChild(spanRest);
+
+            const btn = document.createElement('button');
+            btn.className = 'btn-toggle';
+            btn.textContent = '見せる';
+
+            textContainer.onclick = function() {
+                toggleLine(spanFirst, spanRest, btn);
+            };
+
+            btn.onclick = function() {
+                toggleLine(spanFirst, spanRest, btn);
+            };
+
+            card.appendChild(lineNum);
+            card.appendChild(textContainer);
+            card.appendChild(btn);
+            container.appendChild(card);
+        });
+
+        function toggleLine(firstElem, restElem, btnElem) {
+            const isRestHidden = restElem.classList.contains('hidden');
+            const isFirstHidden = firstElem.classList.contains('hidden');
+
+            if (isFirstHidden || isRestHidden) {
+                firstElem.classList.remove('hidden');
+                restElem.classList.remove('hidden');
+                btnElem.textContent = '隠す';
+                btnElem.classList.add('showing');
+            } else {
+                firstElem.classList.add('hidden');
+                restElem.classList.add('hidden');
+                btnElem.textContent = '見せる';
+                btnElem.classList.remove('showing');
+            }
+        }
+
+        function toggleAll(mode) {
+            const firsts = document.querySelectorAll('.word-first');
+            const rests = document.querySelectorAll('.word-rest');
+            const buttons = document.querySelectorAll('.btn-toggle');
+            
+            firsts.forEach((first, index) => {
+                const rest = rests[index];
+                const btn = buttons[index];
+
+                if (mode === 'hide') {
+                    first.classList.add('hidden');
+                    rest.classList.add('hidden');
+                    btn.textContent = '見せる';
+                    btn.classList.remove('showing');
+                } else if (mode === 'hint') {
+                    first.classList.remove('hidden');
+                    rest.classList.add('hidden');
+                    btn.textContent = '見せる';
+                    btn.classList.remove('showing');
+                } else if (mode === 'show') {
+                    first.classList.remove('hidden');
+                    rest.classList.remove('hidden');
+                    btn.textContent = '隠す';
+                    btn.classList.add('showing');
+                }
+            });
+        }
+    </script>
+</body>
+</html>
